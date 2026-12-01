@@ -1,0 +1,1690 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04070f">
+<link rel="icon" href="data:,">
+<title>星夜点灯 · 粒子圣诞树</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #04070f;
+    font-family: "Noto Serif SC", "Songti SC", serif;
+  }
+  canvas {
+    display: block; width: 100%; height: 100%;
+    touch-action: none; cursor: grab;
+    animation: fadeIn 1.2s ease both;
+  }
+  canvas:active { cursor: grabbing; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .title {
+    position: fixed;
+    left: max(34px, env(safe-area-inset-left));
+    bottom: max(34px, env(safe-area-inset-bottom));
+    z-index: 10; pointer-events: none;
+  }
+  .title .kicker {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: .55em; color: #cbb98f;
+    animation: rise 1.4s ease 1.1s both;
+  }
+  .title h1 {
+    margin: 10px 0 0;
+    font-size: clamp(42px, 7vw, 80px);
+    font-weight: 600; line-height: 1.05;
+    letter-spacing: .14em; color: #f4e7c8;
+    text-shadow: 0 2px 26px rgba(0, 0, 0, .55);
+    animation: riseH 1.8s cubic-bezier(.22, .8, .3, 1) 1.25s both;
+  }
+  .title .rule {
+    width: 58px; height: 1px; margin: 18px 0 14px;
+    background: rgba(203, 185, 143, .55);
+    transform-origin: left center;
+    animation: grow 1.3s ease 1.6s both;
+  }
+  .title .sub {
+    font-size: 13px; letter-spacing: .18em;
+    color: rgba(177, 193, 214, .82);
+    animation: rise 1.6s ease 1.85s both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes riseH {
+    from { opacity: 0; transform: translateY(20px); letter-spacing: .36em; }
+    to { opacity: 1; transform: none; letter-spacing: .14em; }
+  }
+  @keyframes grow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: scaleX(1); } }
+
+  .ctrl {
+    position: fixed;
+    right: max(22px, env(safe-area-inset-right));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    display: flex; gap: 8px; z-index: 10;
+  }
+  .ctrl button {
+    appearance: none;
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid rgba(203, 185, 143, .26);
+    border-radius: 2px;
+    background: rgba(8, 16, 30, .62);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #d8c9a8;
+    padding: 9px 15px;
+    font-family: "Noto Serif SC", serif;
+    font-size: 12px; letter-spacing: .16em;
+    cursor: pointer;
+    transition: border-color .25s, color .25s, background .25s, transform .25s;
+  }
+  .ctrl button:hover {
+    border-color: rgba(244, 231, 200, .6);
+    color: #f4e7c8; background: rgba(20, 34, 58, .72);
+    transform: translateY(-1px);
+  }
+  .ctrl button:focus-visible { outline: 1px solid #f4e7c8; outline-offset: 3px; }
+  .ctrl button[aria-pressed="true"] {
+    border-color: rgba(244, 231, 200, .55);
+    color: #fff3d6;
+    background: rgba(64, 52, 26, .45);
+  }
+  .ctrl svg { display: block; }
+  .ic-play { display: none; }
+  .ctrl button.playing .ic-pause { display: none; }
+  .ctrl button.playing .ic-play { display: block; }
+
+  .tip {
+    position: fixed;
+    top: max(20px, env(safe-area-inset-top));
+    left: 50%; transform: translateX(-50%);
+    z-index: 10; pointer-events: none;
+    font-size: 11px; letter-spacing: .32em;
+    color: rgba(190, 205, 230, .55);
+    transition: opacity 1.4s ease;
+    white-space: nowrap;
+  }
+  .tip.hide { opacity: 0; }
+
+  .wish {
+    position: fixed; z-index: 12; pointer-events: none;
+    font-family: "Noto Serif SC", serif;
+    font-size: 15px; font-weight: 500;
+    letter-spacing: .3em; color: #f0d9a8;
+    text-shadow: 0 1px 14px rgba(0, 0, 0, .6);
+    white-space: nowrap;
+    animation: wishUp 1.8s ease-out forwards;
+  }
+  @keyframes wishUp {
+    from { opacity: 0; transform: translate(-50%, 10px); }
+    16% { opacity: 1; }
+    to { opacity: 0; transform: translate(-50%, -52px); }
+  }
+
+  @media (max-width: 640px) {
+    .title { left: 22px; bottom: 96px; }
+    .title .sub { max-width: 82vw; font-size: 12px; line-height: 1.8; }
+    .tip { display: none; }
+    .ctrl { left: 0; right: 0; bottom: max(20px, env(safe-area-inset-bottom)); justify-content: center; }
+    .ctrl button { padding: 9px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    canvas { animation: none; }
+    .title .kicker, .title h1, .title .rule, .title .sub { animation: none; opacity: 1; }
+    .title h1 { letter-spacing: .14em; }
+    .wish { animation-duration: .01ms; }
+  }
+
+  /* ---- 电影画幅与技术字幕 ---- */
+  :root { --frame-inset: 0px; --ink: #eee3cb; --muted: #89949d; --line: rgba(203,185,143,.22); }
+  .frame-bar {
+    position: fixed; left: 0; right: 0; height: var(--frame-inset); z-index: 20;
+    background: #020304; pointer-events: none; opacity: 0; transition: opacity .45s ease;
+  }
+  .frame-bar.top { top: 0; }
+  .frame-bar.bottom { bottom: 0; }
+  body.scope .frame-bar { opacity: 1; }
+  .frame-meta {
+    position: fixed; top: calc(var(--frame-inset) + 20px); left: max(28px, env(safe-area-inset-left));
+    z-index: 30; pointer-events: none; display: flex; align-items: center; gap: 16px;
+    font: 400 9px/1.4 "IBM Plex Mono", monospace; letter-spacing: .24em; color: rgba(203,185,143,.62);
+  }
+  .frame-meta i { display: block; width: 36px; height: 1px; background: var(--line); }
+  .title { bottom: max(calc(var(--frame-inset) + 24px), env(safe-area-inset-bottom)); z-index: 30; }
+  .title .kicker { font-size: 11px; letter-spacing: .48em; }
+  .title h1 { font-size: clamp(40px, 6.2vw, 74px); font-weight: 500; letter-spacing: .18em; }
+  .title .sub { font-size: 12px; color: rgba(177,193,214,.72); }
+  .tip {
+    top: calc(var(--frame-inset) + 18px); z-index: 30;
+    font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .22em;
+  }
+  .ctrl { bottom: max(calc(var(--frame-inset) + 20px), env(safe-area-inset-bottom)); z-index: 40; }
+  .ctrl button { font-size: 11px; letter-spacing: .12em; background: rgba(5,11,18,.72); }
+  .wish { z-index: 35; }
+
+  .camera-panel {
+    position: fixed; z-index: 40; right: max(20px, env(safe-area-inset-right));
+    top: calc(var(--frame-inset) + 18px); bottom: calc(var(--frame-inset) + 70px);
+    width: 286px; color: #d8d5ca; background: rgba(4,9,15,.88);
+    border-left: 1px solid var(--line); border-right: 1px solid rgba(203,185,143,.08);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: opacity .32s ease, transform .42s cubic-bezier(.22,.8,.3,1);
+  }
+  .camera-panel.closed { opacity: 0; transform: translateX(calc(100% + 32px)); pointer-events: none; }
+  .panel-head {
+    min-height: 60px; padding: 14px 14px 12px 18px; display: flex; align-items: center;
+    justify-content: space-between; border-bottom: 1px solid var(--line);
+  }
+  .panel-head small, .section-name, .panel-foot, .shot-info {
+    font-family: "IBM Plex Mono", monospace; text-transform: uppercase;
+  }
+  .panel-head small { display: block; color: #a89b7e; font-size: 9px; letter-spacing: .24em; }
+  .panel-head strong { display: block; margin-top: 5px; font-size: 13px; font-weight: 400; letter-spacing: .16em; }
+  .icon-button {
+    appearance: none; width: 30px; height: 30px; padding: 0; display: grid; place-items: center;
+    color: #a99e87; background: transparent; border: 1px solid transparent; cursor: pointer;
+  }
+  .icon-button:hover { color: var(--ink); border-color: var(--line); }
+  .panel-body { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5f5a4d transparent; }
+  .panel-section { padding: 15px 18px 16px; border-bottom: 1px solid rgba(203,185,143,.13); }
+  .section-name { margin-bottom: 14px; color: #807967; font-size: 8px; letter-spacing: .28em; }
+  .param { display: grid; grid-template-columns: 1fr auto; align-items: baseline; row-gap: 9px; margin-bottom: 15px; }
+  .param:last-child { margin-bottom: 0; }
+  .param label { font-size: 11px; letter-spacing: .12em; color: #c4c2b9; }
+  .param output { font: 400 10px/1 "IBM Plex Mono", monospace; color: #d9c79e; font-variant-numeric: tabular-nums; }
+  .param input { grid-column: 1 / -1; width: 100%; height: 12px; margin: 0; appearance: none; background: transparent; cursor: pointer; }
+  .param input::-webkit-slider-runnable-track { height: 1px; background: rgba(203,185,143,.34); }
+  .param input::-webkit-slider-thumb { appearance: none; width: 7px; height: 7px; margin-top: -3px; border: 0; border-radius: 0; background: #d8c49a; }
+  .param input::-moz-range-track { height: 1px; background: rgba(203,185,143,.34); }
+  .param input::-moz-range-thumb { width: 7px; height: 7px; border: 0; border-radius: 0; background: #d8c49a; }
+  .param input:focus-visible { outline: 1px solid rgba(238,227,203,.5); outline-offset: 5px; }
+  .motion-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .motion-row button {
+    appearance: none; padding: 8px 6px; color: #c9b991; background: rgba(203,185,143,.035);
+    border: 1px solid var(--line); border-radius: 0; font: 400 10px "Noto Serif SC", serif;
+    letter-spacing: .14em; cursor: pointer;
+  }
+  .motion-row button:hover { background: rgba(203,185,143,.10); color: var(--ink); }
+  .switch-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .switch-row { min-height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .switch-row span { font-size: 10px; letter-spacing: .10em; color: #aaa99f; }
+  .switch {
+    appearance: none; position: relative; width: 25px; height: 12px; padding: 0; flex: 0 0 auto;
+    border: 1px solid rgba(203,185,143,.32); border-radius: 0; background: transparent; cursor: pointer;
+  }
+  .switch::after { content: ""; position: absolute; width: 4px; height: 4px; left: 3px; top: 3px; background: #716e64; transition: transform .2s, background .2s; }
+  .switch[aria-checked="true"] { border-color: rgba(217,199,158,.68); }
+  .switch[aria-checked="true"]::after { transform: translateX(13px); background: #e0c99a; }
+  .panel-foot {
+    margin-top: auto; padding: 11px 18px; display: flex; justify-content: space-between; gap: 10px;
+    color: #706d63; font-size: 8px; letter-spacing: .12em; white-space: nowrap;
+  }
+  .shot-info { color: #a29374; }
+
+  @media (max-width: 900px) {
+    .camera-panel { width: 264px; }
+    .title h1 { font-size: clamp(38px, 7vw, 58px); }
+  }
+  @media (max-width: 640px) {
+    .frame-meta { display: none; }
+    .title { bottom: max(calc(var(--frame-inset) + 90px), env(safe-area-inset-bottom)); }
+    .title h1 { font-size: 40px; }
+    .title .sub { font-size: 11px; }
+    .ctrl { bottom: max(calc(var(--frame-inset) + 12px), env(safe-area-inset-bottom)); gap: 5px; }
+    .ctrl button { padding: 8px 9px; font-size: 10px; letter-spacing: .08em; }
+    .camera-panel {
+      left: 12px; right: 12px; top: auto; bottom: calc(var(--frame-inset) + 64px);
+      width: auto; max-height: min(58svh, 510px); border: 1px solid var(--line);
+      background: rgba(4,9,15,.94);
+    }
+    .camera-panel.closed { transform: translateY(24px); }
+    .panel-head { min-height: 52px; padding-top: 10px; padding-bottom: 10px; }
+    .panel-section { padding-top: 12px; padding-bottom: 13px; }
+    .panel-body { -webkit-overflow-scrolling: touch; }
+  }
+
+  /* ---- 自动分镜与放映控制 ---- */
+  .film-veil { position: fixed; inset: 0; z-index: 25; background: #020304; opacity: 0; pointer-events: none; }
+  .shot-dock {
+    position: fixed; left: 50%; bottom: calc(var(--frame-inset) + 72px); transform: translateX(-50%);
+    z-index: 40; width: min(500px, calc(100vw - 40px)); color: #c8c3b6;
+    transition: opacity .7s ease;
+  }
+  .shot-meta { display: grid; grid-template-columns: 64px 1fr auto; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+  .shot-meta span { font: 400 8px "IBM Plex Mono", monospace; letter-spacing: .14em; color: #928871; }
+  .shot-meta strong { font-size: 12px; font-weight: 400; letter-spacing: .20em; }
+  .shot-progress { height: 1px; background: rgba(203,185,143,.16); overflow: hidden; }
+  .shot-progress i { display: block; width: 100%; height: 100%; background: #bca77d; transform: scaleX(0); transform-origin: left; }
+  .shot-list { display: grid; grid-template-columns: repeat(7, 1fr); border-bottom: 1px solid rgba(203,185,143,.14); }
+  .shot-list button {
+    appearance: none; height: 27px; padding: 0; color: #77756d; background: transparent;
+    border: 0; border-right: 1px solid rgba(203,185,143,.10); cursor: pointer;
+    font: 400 9px "IBM Plex Mono", monospace; transition: color .25s, background .25s;
+  }
+  .shot-list button:last-child { border-right: 0; }
+  .shot-list button:hover { color: #e5d5b3; background: rgba(203,185,143,.05); }
+  .shot-list button.active { color: #ecd9ae; background: rgba(203,185,143,.08); }
+  .transport { display: flex; justify-content: center; align-items: center; gap: 5px; margin-top: 7px; }
+  .transport button {
+    appearance: none; min-width: 28px; height: 25px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center;
+    color: #a89c83; background: rgba(5,11,18,.36); border: 1px solid rgba(203,185,143,.18); border-radius: 0;
+    font: 400 9px "Noto Serif SC", serif; letter-spacing: .10em; cursor: pointer;
+  }
+  .transport button:hover { color: #f0e2c4; border-color: rgba(203,185,143,.48); }
+  .transport .film-play { min-width: 76px; }
+  .transport span { min-width: 62px; margin-left: 6px; font: 400 8px "IBM Plex Mono", monospace; letter-spacing: .10em; color: #777264; }
+  .title, .ctrl, .frame-meta { transition: opacity .8s ease; }
+  body.film-playing .title { opacity: .12; }
+  body.film-playing .ctrl, body.film-playing .shot-dock { opacity: .16; }
+  body.film-playing .frame-meta { opacity: .32; }
+  body.film-playing .tip { opacity: 0; }
+  body.film-playing .ctrl:hover, body.film-playing .ctrl:focus-within,
+  body.film-playing .shot-dock:hover, body.film-playing .shot-dock:focus-within { opacity: 1; }
+  .camera-panel { z-index: 50; }
+  body.advanced-open .shot-dock, body.advanced-open .title { opacity: 0; pointer-events: none; }
+  body.advanced-open .tip { opacity: 0; }
+  @media (max-width: 1100px) and (min-width: 641px) {
+    .shot-dock { width: 390px; }
+    .transport span { display: none; }
+  }
+  @media (max-width: 640px) {
+    .shot-dock { width: calc(100vw - 24px); bottom: calc(var(--frame-inset) + 62px); }
+    .shot-meta { margin-bottom: 6px; }
+    .shot-meta strong { font-size: 11px; }
+    .shot-list button { height: 24px; font-size: 8px; }
+    .transport { margin-top: 5px; }
+    .transport button { height: 23px; }
+    .title { bottom: max(calc(var(--frame-inset) + 166px), env(safe-area-inset-bottom)); }
+    body.film-playing .title { opacity: .06; }
+    body.film-playing .ctrl, body.film-playing .shot-dock { opacity: .28; }
+  }
+
+  /* ---- 离线成片录制：只保留画面、遮幅和黑场 ---- */
+  body.recording, body.recording canvas { cursor: none; }
+  body.recording .title, body.recording .ctrl, body.recording .camera-panel,
+  body.recording .shot-dock, body.recording .frame-meta, body.recording .tip,
+  body.recording .wish { display: none !important; }
+</style>
+</head>
+<body class="scope">
+<div class="frame-bar top" aria-hidden="true"></div>
+<div class="frame-bar bottom" aria-hidden="true"></div>
+<canvas id="gl" role="img" aria-label="星尘在雪夜里聚成抽象树形，流光上升，粒子随呼吸缓慢扩散"></canvas>
+<div class="frame-meta" aria-hidden="true"><span>A PARTICLE FILM</span><i></i><span>SCENE 01 · WINTER NIGHT</span></div>
+
+<div class="title" id="title">
+  <div class="kicker">MERRY · CHRISTMAS</div>
+  <h1>圣诞快乐</h1>
+  <div class="rule"></div>
+  <div class="sub">愿此夜星光长明，温柔落满你的冬天</div>
+</div>
+
+<nav class="ctrl" aria-label="控制">
+  <button id="bReplay" title="重新播放点灯仪式">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.7-4M13.5 2.3v3.3h-3.3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span>重新点灯</span>
+  </button>
+  <button id="bSnow" aria-pressed="false" title="切换雪量">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><g stroke="currentColor" stroke-width="1.3" stroke-linecap="round" fill="none"><path d="M8 1.8v12.4M2.8 4.8l10.4 6.4M13.2 4.8L2.8 11.2"/></g></svg>
+    <span>大雪</span>
+  </button>
+  <button id="bPause" aria-pressed="false" title="暂停或播放动画">
+    <span class="ic-pause"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5.5 3.5v9M10.5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>
+    <span class="ic-play"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M5 3.2l7.6 4.8L5 12.8z" fill="currentColor"/></svg></span>
+    <span id="bPauseText">暂停</span>
+  </button>
+  <button id="bCamera" aria-pressed="false" aria-controls="cameraPanel" title="打开或收起进阶相机">
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2.5 5.5h2l1-1.5h5l1 1.5h2v7h-11z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><circle cx="8" cy="8.8" r="2.2" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    <span>进阶</span>
+  </button>
+</nav>
+
+<aside class="camera-panel closed" id="cameraPanel" aria-label="相机参数" aria-hidden="true" inert>
+  <div class="panel-head">
+    <div><small>CAMERA / ADVANCED</small><strong>进阶相机</strong></div>
+    <button class="icon-button" id="bCollapse" title="收起参数面板" aria-label="收起参数面板">
+      <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+    </button>
+  </div>
+  <div class="panel-body">
+    <section class="panel-section" aria-label="光学参数">
+      <div class="section-name">OPTICS</div>
+      <div class="param">
+        <label for="camFocal">焦段</label><output id="vFocal" for="camFocal">50 mm</output>
+        <input id="camFocal" type="range" min="24" max="100" step="1" value="50">
+      </div>
+      <div class="param">
+        <label for="camAperture">光圈</label><output id="vAperture" for="camAperture">f/4.0</output>
+        <input id="camAperture" type="range" min="1.4" max="16" step="0.1" value="4">
+      </div>
+      <div class="param">
+        <label for="camFocus">对焦距离</label><output id="vFocus" for="camFocus">6.4 m</output>
+        <input id="camFocus" type="range" min="2.5" max="12" step="0.1" value="6.4">
+      </div>
+      <div class="param">
+        <label for="camExposure">曝光补偿</label><output id="vExposure" for="camExposure">+0.00 EV</output>
+        <input id="camExposure" type="range" min="-2" max="2" step="0.05" value="0">
+      </div>
+    </section>
+    <section class="panel-section" aria-label="运镜">
+      <div class="section-name">CAMERA MOVE</div>
+      <div class="motion-row">
+        <button id="bDollyIn">推近</button><button id="bDollyOut">拉远</button>
+      </div>
+      <div class="switch-grid">
+        <div class="switch-row"><span>环绕</span><button class="switch" role="switch" aria-checked="true" data-effect="orbit" aria-label="环绕"></button></div>
+        <div class="switch-row"><span>漂移</span><button class="switch" role="switch" aria-checked="false" data-effect="drift" aria-label="镜头漂移"></button></div>
+      </div>
+    </section>
+    <section class="panel-section" aria-label="电影效果">
+      <div class="section-name">FILM TREATMENT</div>
+      <div class="switch-grid">
+        <div class="switch-row"><span>景深</span><button class="switch" role="switch" aria-checked="true" data-effect="dof" aria-label="景深"></button></div>
+        <div class="switch-row"><span>光晕</span><button class="switch" role="switch" aria-checked="false" data-effect="bloom" aria-label="光晕"></button></div>
+        <div class="switch-row"><span>颗粒</span><button class="switch" role="switch" aria-checked="true" data-effect="grain" aria-label="胶片颗粒"></button></div>
+        <div class="switch-row"><span>暗角</span><button class="switch" role="switch" aria-checked="true" data-effect="vignette" aria-label="暗角"></button></div>
+        <div class="switch-row"><span>色散</span><button class="switch" role="switch" aria-checked="false" data-effect="chromatic" aria-label="轻微色散"></button></div>
+        <div class="switch-row"><span>宽银幕</span><button class="switch" role="switch" aria-checked="true" data-effect="scope" aria-label="宽银幕遮幅"></button></div>
+        <div class="switch-row"><span>镜头呼吸</span><button class="switch" role="switch" aria-checked="false" data-effect="breathing" aria-label="镜头呼吸"></button></div>
+      </div>
+    </section>
+  </div>
+  <div class="panel-foot"><span class="shot-info" id="shotInfo">50 MM · f/4.0 · 6.4 M</span><span>MANUAL</span></div>
+</aside>
+
+<section class="shot-dock" id="shotDock" aria-label="分镜播放">
+  <div class="shot-meta"><span id="shotCounter">01 / 07</span><strong id="shotName">远景全貌</strong><span id="shotTimecode">00:00</span></div>
+  <div class="shot-progress"><i id="shotProgress"></i></div>
+  <div class="shot-list" id="shotList"></div>
+  <div class="transport">
+    <button id="bPrevShot" title="上一镜" aria-label="上一镜"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M10.5 3.5L6 8l4.5 4.5M5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    <button class="film-play" id="bFilmPlay"><span id="bFilmPlayText">暂停</span></button>
+    <button id="bNextShot" title="下一镜" aria-label="下一镜"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M5.5 3.5L10 8l-4.5 4.5M11 3.5v9" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
+    <span id="viewModeLabel">自动分镜</span>
+  </div>
+</section>
+<div class="film-veil" id="filmVeil" aria-hidden="true"></div>
+<div class="tip" id="tip">拖动旋转 · 滚轮缩放 · 轻触许愿</div>
+
+<script>
+'use strict';
+(() => {
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl', {
+    alpha: false, antialias: false, depth: false,
+    powerPreference: 'high-performance'
+  });
+  if (!gl) {
+    document.body.innerHTML = '<div style="color:#d8c9a8;font-family:serif;padding:48px;text-align:center;letter-spacing:.2em">您的浏览器不支持 WebGL，无法呈现粒子圣诞树。</div>';
+    return;
+  }
+
+  const coarse = matchMedia('(pointer: coarse)').matches;
+
+  /* ================= 视觉与节奏参数 =================
+     密度决定粒子数量；呼吸控制持续聚散；扩散控制粒子脱离枝流的速度；
+     时间线参数只影响重新点灯，不改变之后的无限流动。 */
+  const CONFIG = {
+    seed: 20241225,
+    top: 1.72,
+    bottom: -1.50,
+    radius: 1.48,
+    tiers: 14,
+    boughParticles: coarse ? 9200 : 17800,
+    filamentParticles: coarse ? 2700 : 4900,
+    crownParticles: coarse ? 520 : 900,
+    hazeParticles: coarse ? 110 : 210,
+    bokehClusters: coarse ? 18 : 28,
+    ambientParticles: coarse ? 750 : 1350,
+    groundParticles: coarse ? 1050 : 1900,
+    snowParticles: coarse ? 1350 : 2200,
+    gatherDuration: 2.65,
+    lightDelay: 1.65,
+    lightDuration: 2.45,
+    breathSpeed: 0.56,
+    breathAmount: 0.46,
+    diffusionSpeed: 0.034,
+    flowSpeed: 1.18,
+    autoRotateSpeed: 0.042,
+    exposure: 1.08
+  };
+
+  /* ================= 分镜：机位、运动、时长与转场 ================= */
+  const SHOTS = [
+    {
+      name: '远景全貌', duration: 6.8, fadeIn: 1.2,
+      from: { dist: 8.8, focal: 42, rotX: 0.12, rotY: -0.38, shiftY: 0, aperture: 4.0, exposure: 0 },
+      to: { dist: 7.6, focal: 46, rotX: 0.12, rotY: -0.18, shiftY: 0, aperture: 4.0, exposure: 0 }
+    },
+    {
+      name: '中景推近', duration: 5.4,
+      from: { dist: 7.6, focal: 46, rotX: 0.12, rotY: -0.18, shiftY: 0, aperture: 4.0, exposure: 0 },
+      to: { dist: 5.7, focal: 58, rotX: 0.10, rotY: 0.10, shiftY: -0.05, aperture: 3.2, exposure: 0 }
+    },
+    {
+      name: '星芒特写', duration: 4.6, fadeIn: 0.35,
+      from: { dist: 5.2, focal: 72, rotX: 0.05, rotY: 0.18, shiftY: -1.45, aperture: 2.4, exposure: 0.10 },
+      to: { dist: 4.7, focal: 82, rotX: 0.05, rotY: 0.38, shiftY: -1.50, aperture: 2.4, exposure: 0.10 }
+    },
+    {
+      name: '低角度仰拍', duration: 6.0, fadeIn: 0.40,
+      from: { dist: 7.0, focal: 46, rotX: -0.30, rotY: -0.70, shiftY: 0.08, aperture: 2.8, exposure: 0 },
+      to: { dist: 6.2, focal: 52, rotX: -0.20, rotY: 0.10, shiftY: 0.04, aperture: 2.8, exposure: 0 }
+    },
+    {
+      name: '环绕', duration: 8.4, ease: 'linear',
+      from: { dist: 6.2, focal: 52, rotX: -0.20, rotY: 0.10, shiftY: 0.04, aperture: 3.2, exposure: 0 },
+      to: { dist: 6.2, focal: 52, rotX: 0.10, rotY: 0.10 + Math.PI * 2 * 0.78, shiftY: 0, aperture: 3.2, exposure: 0 }
+    },
+    {
+      name: '俯视俯冲', duration: 6.3, fadeIn: 0.35,
+      from: { dist: 8.4, focal: 44, rotX: 0.70, rotY: 5.0, shiftY: 0, aperture: 4.5, exposure: 0 },
+      to: { dist: 5.6, focal: 56, rotX: 0.42, rotY: 5.35, shiftY: -0.10, aperture: 4.5, exposure: 0 }
+    },
+    {
+      name: '静夜收尾', duration: 7.2, fadeOut: 2.2,
+      from: { dist: 5.6, focal: 56, rotX: 0.42, rotY: 5.35, shiftY: -0.10, aperture: 4.0, exposure: 0 },
+      to: { dist: 8.4, focal: 42, rotX: 0.14, rotY: 5.58, shiftY: 0, aperture: 4.5, exposure: 0 }
+    }
+  ];
+
+  const VERTICAL_SHOTS = [
+    {
+      name: '远景全貌', duration: 250 / 30, fadeIn: 0.8,
+      from: { dist: 9.4, focal: 38, rotX: 0.12, rotY: -0.16, shiftY: 0, aperture: 4.5, exposure: 0 },
+      to: { dist: 8.4, focal: 42, rotX: 0.12, rotY: -0.08, shiftY: 0, aperture: 4.5, exposure: 0 }
+    },
+    {
+      name: '中景推近', duration: 167 / 30,
+      from: { dist: 8.4, focal: 42, rotX: 0.12, rotY: -0.08, shiftY: 0, aperture: 4.0, exposure: 0 },
+      to: { dist: 7.8, focal: 46, rotX: 0.10, rotY: 0.05, shiftY: -0.02, aperture: 3.6, exposure: 0 }
+    },
+    {
+      name: '星芒特写', duration: 166 / 30, fadeIn: 0.22,
+      from: { dist: 7.8, focal: 50, rotX: 0.07, rotY: 0.08, shiftY: 0.05, aperture: 2.4, exposure: 0.08 },
+      to: { dist: 7.4, focal: 54, rotX: 0.07, rotY: 0.16, shiftY: 0.05, aperture: 2.4, exposure: 0.08 }
+    },
+    {
+      name: '低角度仰拍', duration: 167 / 30, fadeIn: 0.30,
+      from: { dist: 8.4, focal: 44, rotX: -0.22, rotY: -0.25, shiftY: 0.18, aperture: 3.2, exposure: 0 },
+      to: { dist: 7.8, focal: 46, rotX: -0.14, rotY: -0.05, shiftY: 0.12, aperture: 3.2, exposure: 0 }
+    },
+    {
+      name: '环绕', duration: 250 / 30, ease: 'linear',
+      from: { dist: 7.8, focal: 46, rotX: 0.10, rotY: -0.35, shiftY: 0.05, aperture: 3.2, exposure: 0 },
+      to: { dist: 7.5, focal: 48, rotX: 0.14, rotY: 0.35, shiftY: 0.02, aperture: 3.2, exposure: 0 }
+    },
+    {
+      name: '俯视俯冲', duration: 166 / 30, fadeIn: 0.25,
+      from: { dist: 9.0, focal: 42, rotX: 0.58, rotY: 0.20, shiftY: 0.10, aperture: 4.0, exposure: 0 },
+      to: { dist: 7.6, focal: 48, rotX: 0.38, rotY: 0.32, shiftY: 0.05, aperture: 4.0, exposure: 0 }
+    },
+    {
+      name: '静夜收尾', duration: 167 / 30, fadeOut: 1.6,
+      from: { dist: 7.6, focal: 48, rotX: 0.38, rotY: 0.32, shiftY: 0.05, aperture: 4.0, exposure: 0 },
+      to: { dist: 9.6, focal: 38, rotX: 0.16, rotY: 0.38, shiftY: 0, aperture: 4.5, exposure: 0 }
+    }
+  ];
+  const RECORD_PARAM = new URLSearchParams(location.search).get('record');
+  const RECORD_MODE = RECORD_PARAM === '1' || RECORD_PARAM === 'vertical';
+  const VERTICAL_RECORD = RECORD_PARAM === 'vertical';
+  if (VERTICAL_RECORD) SHOTS.splice(0, SHOTS.length, ...VERTICAL_SHOTS);
+  const FILM_DURATION = SHOTS.reduce((total, shot) => total + shot.duration, 0);
+  if (RECORD_MODE) document.body.classList.add('recording');
+
+  /* ================= 确定性随机与数学工具 ================= */
+  let seed = CONFIG.seed;
+  const rand = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+  const range = (a, b) => a + rand() * (b - a);
+  const gauss = () => (rand() + rand() + rand() - 1.5) * 0.667;
+  const TAU = Math.PI * 2;
+  const TOP = CONFIG.top;
+  const BOT = CONFIG.bottom;
+  const STAR_Y = TOP + 0.40;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const profile = u => 0.035 + Math.pow(u, 0.80) * CONFIG.radius;
+  const normalize = a => {
+    const length = Math.hypot(a[0], a[1], a[2]) || 1;
+    return [a[0] / length, a[1] / length, a[2] / length];
+  };
+  const randomDirection = () => normalize([gauss() + 0.001, gauss() + 0.002, gauss() + 0.003]);
+
+  /* ================= Shader 工具 ================= */
+  function compile(type, src) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const message = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(message || 'Shader compilation failed');
+    }
+    return shader;
+  }
+
+  function program(vs, fs) {
+    const result = gl.createProgram();
+    const vertex = compile(gl.VERTEX_SHADER, vs);
+    const fragment = compile(gl.FRAGMENT_SHADER, fs);
+    gl.attachShader(result, vertex);
+    gl.attachShader(result, fragment);
+    gl.linkProgram(result);
+    gl.deleteShader(vertex);
+    gl.deleteShader(fragment);
+    if (!gl.getProgramParameter(result, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(result) || 'Program link failed');
+    }
+    return result;
+  }
+
+  const cameraGLSL = `
+    uniform float uRotX, uRotY, uCamDist, uAspect, uFocalLength;
+    uniform vec3 uDrift;
+    mat2 rot2(float a) {
+      float c = cos(a), s = sin(a);
+      return mat2(c, s, -s, c);
+    }
+    vec3 cameraTransform(vec3 p) {
+      p.xz = rot2(uRotY) * p.xz;
+      p.yz = rot2(uRotX) * p.yz;
+      p.y += (1.0 - smoothstep(0.55, 0.95, uAspect)) * 0.24;
+      p.y -= 0.02;
+      p.z -= uCamDist;
+      p.x += uDrift.x;
+      p.y += uDrift.y;
+      p.xy = rot2(uDrift.z) * p.xy;
+      return p;
+    }
+    vec4 project(vec3 p) {
+      float depth = -p.z;
+      float f = uFocalLength * 0.044;
+      float near = 0.1, far = 40.0;
+      float z = depth * (far + near) / (far - near) - 2.0 * far * near / (far - near);
+      return vec4(p.x * f / uAspect, p.y * f, z, depth);
+    }
+  `;
+
+  /* ================= 远景：只为粒子提供空气与冷暖关系 ================= */
+  const bgProgram = program(
+    `attribute vec2 aPos;
+     varying vec2 vUv;
+     void main() {
+       vUv = aPos * 0.5 + 0.5;
+       gl_Position = vec4(aPos, 0.0, 1.0);
+     }`,
+    `precision highp float;
+     varying vec2 vUv;
+     uniform float uTime, uAspect, uGlow;
+     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+     float noise(vec2 p) {
+       vec2 i = floor(p), f = fract(p);
+       vec2 u = f * f * (3.0 - 2.0 * f);
+       return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+                  mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+     }
+     float forestTop(vec2 uv, float cells, float base, float height, float salt) {
+       float x = uv.x * uAspect * cells + salt;
+       float id = floor(x);
+       float f = fract(x);
+       float h = height * (0.55 + hash(vec2(id, salt)) * 0.45);
+       float crown = pow(max(0.0, 1.0 - abs(f - 0.5) * 2.0), 0.72);
+       return base + h * crown;
+     }
+     void main() {
+       vec2 uv = vUv;
+       vec2 p = vec2(uv.x * uAspect, uv.y);
+       vec3 col = mix(vec3(0.048, 0.085, 0.13), vec3(0.006, 0.015, 0.038),
+                      smoothstep(0.18, 0.94, uv.y));
+
+       vec2 sc = vec2(uAspect * 104.0, 104.0);
+       vec2 cell = floor(p * sc);
+       vec2 center = (cell + vec2(hash(cell + 7.31), hash(cell + 3.17))) / sc;
+       float starSeed = hash(cell + 11.7);
+       float starDist = distance(p, center);
+       float star = 1.0 - smoothstep(0.0005, 0.0015 + starSeed * 0.0012, starDist);
+       float twinkle = 0.78 + 0.22 * sin(uTime * (0.3 + starSeed) + starSeed * 41.0);
+       col += vec3(0.58, 0.71, 0.90) * star * twinkle * step(0.92, hash(cell)) *
+              smoothstep(0.32, 0.58, uv.y) * (0.18 + starSeed * 0.48);
+
+       vec2 moonP = p - vec2(uAspect * 0.79, 0.79);
+       float moonD = length(moonP);
+       float moon = 1.0 - smoothstep(0.024, 0.026, moonD);
+       float cutout = 1.0 - smoothstep(0.021, 0.024, length(moonP - vec2(0.011, 0.007)));
+       moon *= 1.0 - cutout * 0.94;
+       col += vec3(0.62, 0.72, 0.82) * exp(-moonD * moonD * 180.0) * 0.10;
+       col += vec3(0.84, 0.87, 0.82) * moon * 0.65;
+
+       float n1 = noise(vec2(uv.x * 2.3 + uTime * 0.018, uv.y * 2.1));
+       float n2 = noise(vec2(uv.x * 4.8 - uTime * 0.025, uv.y * 3.0 + n1));
+       float zone = smoothstep(0.46, 0.66, uv.y) * (1.0 - smoothstep(0.79, 0.94, uv.y));
+       float ribbon = pow(0.5 + 0.5 * sin(uv.x * 4.0 + n1 * 3.4 + uTime * 0.035), 3.0);
+       col += vec3(0.035, 0.115, 0.105) * zone * ribbon * n2 * 0.58;
+
+       float farTop = forestTop(uv, 11.0, 0.285, 0.115, 3.7);
+       float farTrees = (1.0 - smoothstep(farTop - 0.003, farTop + 0.003, uv.y)) *
+                        smoothstep(0.265, 0.285, uv.y);
+       col = mix(col, vec3(0.035, 0.072, 0.105), farTrees * 0.72);
+       float nearTop = forestTop(uv, 17.0, 0.225, 0.14, 8.2);
+       float nearTrees = (1.0 - smoothstep(nearTop - 0.003, nearTop + 0.003, uv.y)) *
+                         smoothstep(0.20, 0.225, uv.y);
+       col = mix(col, vec3(0.018, 0.045, 0.069), nearTrees * 0.88);
+
+       float mist = exp(-pow((uv.y - 0.265) * 10.0, 2.0));
+       col += vec3(0.075, 0.105, 0.14) * mist * 0.22;
+       col = mix(col, vec3(0.016, 0.031, 0.052), 1.0 - smoothstep(0.04, 0.245, uv.y));
+
+       vec2 treeGlow = (uv - vec2(0.5, 0.48)) * vec2(uAspect * 0.78, 1.12);
+       col += vec3(0.115, 0.068, 0.020) * exp(-dot(treeGlow, treeGlow) * 3.4) * uGlow;
+       vec2 groundGlow = (uv - vec2(0.5, 0.17)) * vec2(uAspect * 0.90, 1.65);
+       col += vec3(0.065, 0.052, 0.022) * exp(-dot(groundGlow, groundGlow) * 3.5) * uGlow;
+
+       float vignette = distance(uv, vec2(0.5, 0.48));
+       col *= clamp(1.0 - vignette * vignette * 0.58, 0.58, 1.0);
+       gl_FragColor = vec4(col, 1.0);
+     }`
+  );
+
+  /* ================= 纯粒子：全部位置、流光和扩散在 GPU 中完成 ================= */
+  const ptProgram = program(
+    `precision highp float;
+     attribute vec3 aPos, aVector, aColor;
+     attribute vec4 aProps, aMotion;
+     uniform float uTime, uGather, uLightWave, uClickTime, uGlow;
+     uniform float uPixelRatio, uSnowMix, uBreath, uBreathAmount;
+     uniform float uDiffusionSpeed, uFlowSpeed, uExposure;
+     uniform float uAperture, uFocusDistance, uDofEnabled;
+     varying vec4 vColor;
+     varying float vType, vSoft;
+     ${cameraGLSL}
+     void main() {
+       float size = aProps.x;
+       float type = aProps.y;
+       float phase = aProps.z;
+       float seed = aProps.w;
+       float speed = aMotion.x;
+       float amplitude = aMotion.y;
+       float releaseFlag = aMotion.z;
+       float baseAlpha = aMotion.w;
+       vec3 pos = aPos;
+       vec3 col = aColor;
+       float alpha = baseAlpha;
+       vSoft = 0.0;
+
+       float h = clamp((aPos.y + 1.52) / 3.42, 0.0, 1.0);
+       float passed = smoothstep(h - 0.07, h + 0.07, uLightWave);
+       float front = exp(-pow((h - uLightWave) * 10.0, 2.0));
+       float clickAge = uTime - uClickTime;
+       float wishPulse = (clickAge > 0.0 && clickAge < 3.5)
+         ? smoothstep(0.0, 0.30, clickAge) * exp(-clickAge * 0.85)
+         : 0.0;
+       vec3 radial = normalize(vec3(aPos.x, 0.0, aPos.z) + vec3(0.0001));
+
+       if (type < 0.5) {
+         // 枝流粒子： coherent breathing + 个错峰释放，结尾淡出后回到枝内。
+         float cycle = fract(seed + uTime * uDiffusionSpeed * speed);
+         float release = smoothstep(0.60, 0.96, cycle) * releaseFlag;
+         float releaseFade = 1.0 - smoothstep(0.82, 1.0, cycle);
+         float breath = 0.025 + amplitude * uBreathAmount * (0.20 + uBreath * 0.80);
+         pos += radial * (breath + wishPulse * (0.34 + seed * 0.55));
+         vec3 releaseDirection = normalize(aVector * 0.78 + vec3(0.42, 0.20, -0.12));
+        pos += releaseDirection * release * (0.85 + amplitude * 1.75);
+         pos.y += release * (0.25 + seed * 0.48);
+         pos.y += sin(uTime * 0.34 * speed + phase) * 0.025;
+         pos.x += sin(uTime * 0.22 + phase + aPos.y) * 0.018;
+         alpha *= mix(1.0, releaseFade, releaseFlag);
+         alpha *= mix(0.36, 1.0, passed) * (0.72 + 0.28 * sin(uTime * 0.45 + phase));
+         col *= mix(0.50, 1.0, passed);
+         col += vec3(0.85, 0.58, 0.24) * (front * 0.28 + wishPulse * 0.22);
+       } else if (type < 1.5) {
+         // 螺旋光带：亮度峰沿线条向树顶行走，粒子本身只做缓慢绕流。
+         float flow = pow(0.5 + 0.5 * sin(phase + uTime * uFlowSpeed * speed), 10.0);
+         pos.xz = rot2(uTime * 0.035 * speed) * pos.xz;
+         pos += radial * (0.018 + uBreathAmount * 0.07 * uBreath + wishPulse * 0.40);
+         pos.y += sin(uTime * 0.30 + phase) * 0.018;
+         alpha *= mix(0.14, 1.0, passed) * (0.58 + flow * 0.62);
+         col *= mix(0.34, 1.0, passed);
+         col += vec3(1.0, 0.80, 0.42) * (flow * 0.48 * passed + front * 0.85 + wishPulse * 0.42);
+         size *= 1.0 + flow * 0.20 + front * 0.25;
+       } else if (type < 2.5) {
+         // 空气微尘：缓慢上升，横向速度随高度变化。
+         float y = mod(aPos.y + uTime * speed + 2.65, 6.8) - 2.65;
+         pos = vec3(
+           aPos.x + sin(uTime * 0.18 + phase + y * 0.38) * amplitude,
+           y,
+           aPos.z + cos(uTime * 0.13 + phase * 1.4 + y * 0.31) * amplitude * 0.65
+         );
+         alpha *= smoothstep(-2.60, -1.95, y) * (1.0 - smoothstep(3.30, 4.10, y));
+         alpha *= 0.70 + 0.30 * uBreath;
+         float wishRing = exp(-pow(length(pos.xz) - clickAge * 1.25, 2.0) * 1.8) * exp(-clickAge * 0.9);
+         if (clickAge > 0.0 && clickAge < 3.0) col += vec3(0.65, 0.48, 0.22) * wishRing * 0.25;
+       } else if (type < 3.5) {
+         // 飘雪保持独立透明通道，不与发光树体混成一片。
+         float y = mod(aPos.y - uTime * speed + 2.75, 7.0) - 2.75;
+         float wind = 0.65 + uSnowMix * 0.45;
+         pos = vec3(
+           aPos.x + sin(uTime * (0.24 + seed * 0.28) + phase + y * 0.52) * amplitude * wind,
+           y,
+           aPos.z + cos(uTime * 0.19 + phase * 1.7 + y * 0.44) * amplitude * 0.65 * wind
+         );
+         alpha *= smoothstep(seed - 0.10, seed, uSnowMix) *
+                  smoothstep(-2.72, -2.10, y) * (1.0 - smoothstep(3.55, 4.2, y));
+       } else if (type < 4.5) {
+         // 星顶不是实体星，而是五束光尘与一缕向上散开的星芒。
+         float starOn = smoothstep(1.01, 1.12, uLightWave);
+         pos += aVector * (0.025 + uBreath * 0.055 + wishPulse * 0.32);
+         pos.y += sin(uTime * 0.40 * speed + phase) * 0.025;
+         float glint = pow(0.5 + 0.5 * sin(uTime * (0.65 + speed * 0.25) + phase), 5.0);
+         alpha *= starOn * (0.46 + glint * 0.72);
+         col += vec3(1.0, 0.86, 0.52) * (glint * 0.28 + wishPulse * 0.35);
+       } else if (type < 5.5) {
+         // 地面反光：粒子沿径向缓慢滑行并消失，没有实体雪毯边界。
+         float cycle = fract(seed + uTime * 0.026 * speed);
+         float r = length(aPos.xz);
+         pos += radial * cycle * (0.18 + amplitude * 0.30);
+         pos.y += sin(uTime * 0.28 + phase) * 0.008;
+         float wave = exp(-pow(r - mod(uTime * 0.28, 4.2), 2.0) * 1.3);
+         alpha *= uGlow * (1.0 - cycle) * (0.42 + wave * 0.58);
+         col += vec3(0.34, 0.20, 0.065) * uGlow * exp(-r * r * 0.45);
+       } else if (type < 6.5) {
+         // 彩色散景：一小团粒子共同呼吸，不再绘制球形挂饰。
+         pos += aVector * sin(uTime * 0.32 * speed + phase) * 0.025;
+         pos += radial * (uBreath * 0.045 + wishPulse * 0.32);
+         alpha *= mix(0.10, 1.0, passed) * (0.72 + 0.28 * sin(uTime * 0.50 + phase));
+         col += vec3(1.0, 0.72, 0.34) * (front * 0.30 + wishPulse * 0.26);
+       } else if (type < 7.5) {
+         // 大尺寸低透明度星芒，负责光在空气中的延展。
+         float starOn = smoothstep(1.01, 1.12, uLightWave);
+         alpha *= starOn * (0.70 + 0.30 * uBreath + wishPulse * 0.40);
+         pos += aVector * uBreath * 0.018;
+       } else {
+         // 树内雾粒子：大片柔软粒子连接枝流，但不形成硬边。
+         float drift = amplitude * uBreathAmount * (0.25 + uBreath * 0.75);
+         pos += aVector * drift + radial * wishPulse * 0.30;
+         pos.y += sin(uTime * 0.20 * speed + phase) * 0.04;
+         alpha *= mix(0.18, 1.0, passed) * (0.62 + 0.38 * uBreath);
+         col += vec3(0.24, 0.16, 0.055) * passed * 0.18;
+       }
+
+       // 开场从空间星云汇聚；之后交由各自的无限运动接管。
+       bool gatherParticle = type < 1.5 || (type > 3.5 && type < 4.5) || type > 5.5;
+       if (gatherParticle) {
+         float t = clamp(uGather * 1.26 - seed * 0.26, 0.0, 1.0);
+         float e = 1.0 - pow(1.0 - t, 3.0);
+         vec3 start = aVector * vec3(4.6, 3.2, 4.6) + vec3(0.0, 0.35, 0.0);
+         start.xz = rot2(phase) * start.xz;
+         pos = mix(start, pos, e);
+         pos.xz = rot2((1.0 - e) * (1.2 + seed * 1.8)) * pos.xz;
+         alpha *= smoothstep(0.0, 0.16, e);
+       }
+
+       vec3 viewPos = cameraTransform(pos);
+       float depth = -viewPos.z;
+       if (depth < 0.12 || alpha < 0.003) {
+         gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+         gl_PointSize = 0.0;
+         return;
+       }
+       gl_Position = project(viewPos);
+      float pointSize = size * uPixelRatio * (6.0 / depth);
+      float coc = clamp(abs(depth - uFocusDistance) / max(depth, 0.1) *
+                  (uFocalLength / 50.0) * (3.2 / max(uAperture, 1.0)), 0.0, 1.0);
+      vSoft = coc * uDofEnabled;
+      if ((type > 1.5 && type < 3.5) && depth < 3.5) {
+        float nearSoft = clamp((3.5 - depth) * 0.46, 0.0, 1.0);
+        vSoft = max(vSoft, nearSoft);
+      }
+      pointSize *= 1.0 + vSoft * (type > 7.5 ? 0.35 : 2.8);
+      alpha /= 1.0 + vSoft * 1.65;
+      gl_PointSize = clamp(pointSize, 1.0, 240.0);
+       vColor = vec4(col * uExposure, min(alpha, 1.0));
+       vType = type;
+     }`,
+    `precision mediump float;
+     varying vec4 vColor;
+     varying float vType, vSoft;
+     uniform float uAdditive;
+     void main() {
+       vec2 uv = gl_PointCoord * 2.0 - 1.0;
+       float d2 = dot(uv, uv);
+       if (d2 > 1.0) discard;
+       float intensity;
+       vec3 color = vColor.rgb;
+
+       if (vType > 6.5 && vType < 7.5) {
+         float core = exp(-d2 * 11.0);
+         float vertical = exp(-(abs(uv.x) * 2.0 + abs(uv.y) * 11.0));
+         float horizontal = exp(-(abs(uv.y) * 2.0 + abs(uv.x) * 11.0));
+         float diagonal = exp(-(abs(uv.x + uv.y) + abs(uv.x - uv.y)) * 3.5) * 0.15;
+         intensity = core * 0.85 + (vertical + horizontal) * 0.45 + diagonal;
+         color = mix(color, vec3(1.0, 0.95, 0.76), core * 0.65);
+       } else if (vType > 7.5) {
+         intensity = exp(-d2 * 2.1) * smoothstep(1.0, 0.05, sqrt(d2));
+       } else if (vType > 2.5 && vType < 3.5) {
+         intensity = exp(-d2 * mix(4.2, 1.35, vSoft)) * smoothstep(1.0, 0.16, sqrt(d2));
+       } else if (vType > 0.5 && vType < 1.5) {
+         intensity = exp(-d2 * 18.0) * 1.12 + exp(-d2 * 3.3) * 0.30;
+       } else if (vType > 5.5 && vType < 6.5) {
+         intensity = exp(-d2 * 3.0) * 0.72 + exp(-d2 * 13.0) * 0.55;
+       } else if (vType > 3.5 && vType < 4.5) {
+         intensity = exp(-d2 * 10.0) * 1.05 + exp(-d2 * 2.8) * 0.25;
+       } else {
+         intensity = exp(-d2 * 5.5) * 0.74 + exp(-d2 * 1.9) * 0.18;
+       }
+
+       float bokeh = smoothstep(1.0, 0.68, sqrt(d2)) * (0.68 + 0.32 * exp(-d2 * 2.0));
+      intensity = mix(intensity, bokeh, vSoft * 0.88);
+      float alpha = vColor.a * intensity;
+       if (uAdditive > 0.5) {
+         gl_FragColor = vec4(color * alpha, alpha);
+       } else {
+         gl_FragColor = vec4(color * intensity, alpha);
+       }
+     }`
+  );
+
+  /* ================= 电影后期：曝光、亮部光晕、色散、颗粒与暗角 ================= */
+  const postProgram = program(
+    `attribute vec2 aPos;
+     varying vec2 vUv;
+     void main() {
+       vUv = aPos * 0.5 + 0.5;
+       gl_Position = vec4(aPos, 0.0, 1.0);
+     }`,
+    `precision highp float;
+     varying vec2 vUv;
+     uniform sampler2D uScene;
+     uniform vec2 uResolution;
+     uniform float uTime, uPostExposure, uGrain, uVignette, uChromatic, uBloom;
+     float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+     vec3 brightAt(vec2 uv) {
+       vec3 c = texture2D(uScene, uv).rgb;
+       return max(c - vec3(0.58), vec3(0.0));
+     }
+     void main() {
+       vec2 uv = vUv;
+       vec3 col;
+       if (uChromatic > 0.001) {
+         vec2 shift = (uv - 0.5) * 0.0032 * uChromatic;
+         col.r = texture2D(uScene, uv + shift).r;
+         col.g = texture2D(uScene, uv).g;
+         col.b = texture2D(uScene, uv - shift).b;
+       } else {
+         col = texture2D(uScene, uv).rgb;
+       }
+
+       if (uBloom > 0.001) {
+         vec2 px = 1.0 / uResolution;
+         vec3 bloom = brightAt(uv + vec2(3.0, 0.0) * px) + brightAt(uv - vec2(3.0, 0.0) * px)
+                    + brightAt(uv + vec2(0.0, 3.0) * px) + brightAt(uv - vec2(0.0, 3.0) * px)
+                    + brightAt(uv + vec2(5.0, 5.0) * px) + brightAt(uv - vec2(5.0, 5.0) * px)
+                    + brightAt(uv + vec2(5.0, -5.0) * px) + brightAt(uv + vec2(-5.0, 5.0) * px);
+         col += bloom * (uBloom * 0.045);
+       }
+
+       col *= exp2(uPostExposure);
+       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+       col = mix(col, col * vec3(0.94, 1.01, 1.055), (1.0 - clamp(luma, 0.0, 1.0)) * 0.16);
+       col = mix(col, col * vec3(1.035, 1.0, 0.95), clamp(luma, 0.0, 1.0) * 0.10);
+
+       float distanceFromCenter = distance(uv, vec2(0.5));
+       float vignette = smoothstep(0.28, 0.78, distanceFromCenter);
+       col *= 1.0 - vignette * uVignette * 0.24;
+
+       float frame = floor(uTime * 12.0);
+       float grain = hash(floor(uv * uResolution) + frame * 17.0) - 0.5;
+       col += grain * uGrain * 0.026 * (0.45 + 0.55 * (1.0 - clamp(luma, 0.0, 1.0)));
+       gl_FragColor = vec4(max(col, vec3(0.0)), 1.0);
+     }`
+  );
+
+  /* ================= 粒子组织：枝流、光带、释放、散景、星芒 ================= */
+  const lightData = [];
+  const snowData = [];
+
+  // aMotion = 个体速度、运动幅度 / 释放距离、是否脱离枝流、基础透明度。
+  function particle(target, p, vector, color, size, type, phase, particleSeed, motion) {
+    target.push(
+      p[0], p[1], p[2], vector[0], vector[1], vector[2],
+      color[0], color[1], color[2], size, type, phase, particleSeed,
+      motion[0], motion[1], motion[2], motion[3]
+    );
+  }
+
+  // 先放空气微尘，发光加法混合顺序无关，但数据分区便于调整层次。
+  for (let i = 0; i < CONFIG.ambientParticles; i++) {
+    const p = [range(-4.4, 4.4), range(-2.55, 4.1), range(-4.0, 4.6)];
+    const cool = rand() < 0.78;
+    const color = cool ? [0.31, 0.49, 0.58] : [0.62, 0.45, 0.22];
+    particle(lightData, p, randomDirection(), color, range(1.3, 3.4), 2, rand() * TAU, rand(),
+      [range(0.025, 0.075), range(0.10, 0.34), 0, range(0.08, 0.28)]);
+  }
+
+  // 地面是没有边界的反光粒子场，中心暖、远处冷。
+  for (let i = 0; i < CONFIG.groundParticles; i++) {
+    const radius = Math.pow(rand(), 0.64) * 3.9;
+    const angle = rand() * TAU;
+    const p = [Math.cos(angle) * radius, -1.80 + gauss() * 0.018, Math.sin(angle) * radius];
+    const warmth = Math.exp(-radius * 0.65);
+    const color = [0.23 + warmth * 0.24, 0.35 + warmth * 0.08, 0.47 - warmth * 0.12];
+    particle(lightData, p, randomDirection(), color, range(1.4, 4.2), 5, rand() * TAU, rand(),
+      [range(0.65, 1.35), range(0.15, 0.75), 0, range(0.07, 0.24)]);
+  }
+
+  // 预计算弯曲枝流。每条枝流只有统计意义上的中轴，没有网格或硬轮廓。
+  const boughs = [];
+  for (let tier = 0; tier < CONFIG.tiers; tier++) {
+    const u = tier / (CONFIG.tiers - 1);
+    const y = TOP - u * (TOP - BOT);
+    const branches = 5 + Math.floor(u * 5);
+    const radius = profile(u) * (1 + Math.sin(u * 17.0) * 0.045);
+    for (let branch = 0; branch < branches; branch++) {
+      boughs.push({
+        u,
+        y,
+        angle: branch / branches * TAU + tier * 2.399 + range(-0.14, 0.14),
+        length: radius * range(0.76, 1.12),
+        droop: 0.035 + u * 0.15,
+        width: 0.040 + u * 0.100,
+        curl: range(-0.24, 0.24),
+        shade: range(0.76, 1.22)
+      });
+    }
+  }
+
+  // 低透明度雾团沿枝流分布，提供发光体积和纵深。
+  for (let i = 0; i < CONFIG.hazeParticles; i++) {
+    const bough = boughs[Math.floor(rand() * boughs.length)];
+    const f = Math.pow(rand(), 0.72);
+    const angle = bough.angle + Math.sin(f * Math.PI) * bough.curl;
+    const radius = bough.length * f;
+    const p = [Math.cos(angle) * radius, bough.y - bough.droop * f, Math.sin(angle) * radius];
+    const warm = rand() < 0.24;
+    const color = warm ? [0.28, 0.19, 0.075] : [0.045, 0.20, 0.17];
+    particle(lightData, p, randomDirection(), color, range(32, 72), 8, rand() * TAU, rand(),
+      [range(0.65, 1.25), range(0.08, 0.30), 0, range(0.028, 0.072)]);
+  }
+
+  // 主体粒子沿枝流采样，枝梢更稀、更亮，部分粒子拥有独立释放周期。
+  for (let i = 0; i < CONFIG.boughParticles; i++) {
+    const bough = boughs[i % boughs.length];
+    const f = Math.pow(rand(), 0.69);
+    const angle = bough.angle + Math.sin(f * Math.PI) * bough.curl + gauss() * 0.025;
+    const radius = bough.length * f;
+    const side = gauss() * bough.width * (0.30 + f * 0.85);
+    const p = [
+      Math.cos(angle) * radius - Math.sin(angle) * side,
+      bough.y - bough.droop * Math.pow(f, 1.35) + Math.sin(f * Math.PI) * 0.035 + gauss() * 0.050,
+      Math.sin(angle) * radius + Math.cos(angle) * side
+    ];
+    const tip = f > 0.77;
+    const frost = tip && rand() < 0.22;
+    const shade = bough.shade * range(0.80, 1.18);
+    const color = frost
+      ? [0.38 * shade, 0.66 * shade, 0.68 * shade]
+      : [0.040 * shade, (0.24 + f * 0.12) * shade, (0.150 + f * 0.050) * shade];
+    const releases = rand() < (tip ? 0.52 : 0.26) ? 1 : 0;
+    particle(lightData, p, randomDirection(), color,
+      frost ? range(2.4, 4.8) : range(2.0, 4.4), 0, rand() * TAU, rand(),
+      [range(0.70, 1.40), range(0.08, 0.52), releases, range(0.42, 0.88)]);
+  }
+
+  // 三条不同色相的光带穿过枝流；每个亮点都有沿路径传播的相位。
+  const strands = [
+    { share: 0.56, turns: 4.85, offset: 0.30, radius: 1.00, color: [1.00, 0.66, 0.26] },
+    { share: 0.29, turns: 3.75, offset: 2.45, radius: 0.88, color: [0.23, 0.68, 0.61] },
+    { share: 0.15, turns: 5.55, offset: 4.20, radius: 1.07, color: [0.95, 0.28, 0.15] }
+  ];
+  for (const strand of strands) {
+    const count = Math.floor(CONFIG.filamentParticles * strand.share);
+    for (let i = 0; i < count; i++) {
+      const u = i / Math.max(1, count - 1);
+      const phase = u * TAU * strand.turns + strand.offset;
+      const angle = phase + Math.sin(u * 15.0) * 0.055;
+      const radius = profile(u) * strand.radius + gauss() * 0.025;
+      const p = [
+        Math.cos(angle) * radius,
+        TOP - u * (TOP - BOT) + gauss() * 0.022,
+        Math.sin(angle) * radius
+      ];
+      const bright = rand() < 0.075;
+      const color = strand.color.map(value => value * range(0.82, 1.10));
+      particle(lightData, p, randomDirection(), color,
+        bright ? range(6.0, 10.5) : range(1.8, 4.1), 1, phase, rand(),
+        [range(0.82, 1.20), range(0.05, 0.25), 0, bright ? range(0.60, 0.95) : range(0.28, 0.66)]);
+    }
+  }
+
+  // 原“挂饰”变成彩色散景簇，每个簇由多粒错位光点构成。
+  const bokehPalette = [
+    [0.95, 0.12, 0.12],
+    [1.00, 0.58, 0.16],
+    [0.62, 0.82, 0.88],
+    [0.16, 0.58, 0.62]
+  ];
+  for (let cluster = 0; cluster < CONFIG.bokehClusters; cluster++) {
+    const u = range(0.24, 0.96);
+    const angle = rand() * TAU;
+    const radius = profile(u) * range(0.68, 1.04);
+    const center = [Math.cos(angle) * radius, TOP - u * (TOP - BOT) - range(0.02, 0.14), Math.sin(angle) * radius];
+    const pick = rand();
+    const color = pick < 0.31 ? bokehPalette[0] : pick < 0.66 ? bokehPalette[1] : pick < 0.87 ? bokehPalette[2] : bokehPalette[3];
+    const pieces = 6 + Math.floor(rand() * 6);
+    for (let piece = 0; piece < pieces; piece++) {
+      const p = [center[0] + gauss() * 0.038, center[1] + gauss() * 0.038, center[2] + gauss() * 0.038];
+      particle(lightData, p, randomDirection(), color, range(5.0, 13.5), 6, rand() * TAU, rand(),
+        [range(0.70, 1.25), range(0.05, 0.20), 0, range(0.18, 0.50)]);
+    }
+  }
+
+  // 五束星尘构成星顶意象，另有一部分粒子直接向上逸散。
+  for (let i = 0; i < CONFIG.crownParticles; i++) {
+    let p;
+    const mode = rand();
+    if (mode < 0.68) {
+      const ray = Math.floor(rand() * 5);
+      const angle = Math.PI / 2 + ray * TAU / 5 + gauss() * 0.045;
+      const f = Math.pow(rand(), 0.72);
+      const radius = f * 0.35;
+      p = [Math.cos(angle) * radius + gauss() * 0.012, STAR_Y + Math.sin(angle) * radius + gauss() * 0.012, gauss() * 0.035];
+    } else if (mode < 0.87) {
+      p = [gauss() * 0.045, STAR_Y + range(0.0, 0.62), gauss() * 0.045];
+    } else {
+      const angle = rand() * TAU;
+      const radius = Math.pow(rand(), 0.65) * 0.11;
+      p = [Math.cos(angle) * radius, STAR_Y + Math.sin(angle) * radius, gauss() * 0.04];
+    }
+    particle(lightData, p, randomDirection(), [1.0, range(0.66, 0.88), range(0.30, 0.54)],
+      range(1.8, 5.2), 4, rand() * TAU, rand(),
+      [range(0.70, 1.35), range(0.05, 0.24), 0, range(0.35, 0.85)]);
+  }
+  for (let i = 0; i < 3; i++) {
+    particle(lightData, [0, STAR_Y, 0], randomDirection(), [1.0, 0.76 + i * 0.04, 0.40 + i * 0.06],
+      [58, 112, 168][i], 7, i * 1.7, rand(), [1, 0.05, 0, 0.20 - i * 0.035]);
+  }
+
+  for (let i = 0; i < CONFIG.snowParticles; i++) {
+    const p = [range(-4.8, 4.8), range(-2.65, 4.25), range(-4.4, 4.8)];
+    const shade = range(0.76, 0.98);
+    particle(snowData, p, p, [shade * 0.88, shade * 0.94, shade], range(2.0, 5.2), 3, rand() * TAU, rand(),
+      [range(0.24, 0.76), range(0.16, 0.40), 0, 0.58]);
+  }
+
+  /* ================= 缓冲与 uniform ================= */
+  const bgBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, bgBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+
+  const combinedParticles = new Float32Array(lightData.length + snowData.length);
+  combinedParticles.set(lightData, 0);
+  combinedParticles.set(snowData, lightData.length);
+  const particleBuffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, combinedParticles, gl.STATIC_DRAW);
+  const lightCount = lightData.length / 17;
+  const snowCount = snowData.length / 17;
+
+  const bgLoc = {
+    aPos: gl.getAttribLocation(bgProgram, 'aPos'),
+    uTime: gl.getUniformLocation(bgProgram, 'uTime'),
+    uAspect: gl.getUniformLocation(bgProgram, 'uAspect'),
+    uGlow: gl.getUniformLocation(bgProgram, 'uGlow')
+  };
+  const ptA = ['aPos', 'aVector', 'aColor', 'aProps', 'aMotion'].map(name => gl.getAttribLocation(ptProgram, name));
+  const ptU = {};
+  ['uTime', 'uGather', 'uLightWave', 'uClickTime', 'uGlow', 'uRotX', 'uRotY', 'uCamDist', 'uAspect',
+   'uPixelRatio', 'uSnowMix', 'uBreath', 'uBreathAmount', 'uDiffusionSpeed', 'uFlowSpeed', 'uExposure', 'uAdditive',
+   'uFocalLength', 'uDrift', 'uAperture', 'uFocusDistance', 'uDofEnabled']
+    .forEach(name => { ptU[name] = gl.getUniformLocation(ptProgram, name); });
+
+  const postLoc = {
+    aPos: gl.getAttribLocation(postProgram, 'aPos'),
+    uScene: gl.getUniformLocation(postProgram, 'uScene'),
+    uResolution: gl.getUniformLocation(postProgram, 'uResolution')
+  };
+  ['uTime', 'uPostExposure', 'uGrain', 'uVignette', 'uChromatic', 'uBloom']
+    .forEach(name => { postLoc[name] = gl.getUniformLocation(postProgram, name); });
+
+  const sceneTexture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  const sceneFBO = gl.createFramebuffer();
+
+  function resizeSceneTarget() {
+    gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, canvas.width, canvas.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, sceneTexture, 0);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error('Film render target is incomplete');
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+
+  /* ================= 画布、状态与交互 ================= */
+  const camera = { focal: 50, aperture: 4.0, focus: 6.4, exposure: 0 };
+  const effects = {
+    dof: true, bloom: false, grain: true, vignette: true, chromatic: false,
+    scope: !VERTICAL_RECORD, breathing: false, orbit: true, drift: false
+  };
+  let frameInset = 0;
+  function updateFrame() {
+    const widescreen = effects.scope && aspect > 1.2;
+    frameInset = effects.scope ? (widescreen ? Math.max(0, (height - width / 2.39) * 0.5) : 10) : 0;
+    document.documentElement.style.setProperty('--frame-inset', frameInset.toFixed(1) + 'px');
+    document.body.classList.toggle('scope', effects.scope);
+  }
+
+  let width = 1, height = 1, dpr = 1, aspect = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.6 : 2);
+    width = canvas.clientWidth || innerWidth;
+    height = canvas.clientHeight || innerHeight;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    aspect = width / height;
+    updateFrame();
+    resizeSceneTarget();
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+  new ResizeObserver(resize).observe(canvas);
+  resize();
+
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let simTime = 0, lastFrame = performance.now();
+  let freeze = reduceMotion;
+  let viewMode = reduceMotion ? 'solo' : 'film';
+  let shotIndex = 0, soloIndex = 0, shotTime = 0, cutPulse = 0;
+  const lastView = { dist: 6.35, focal: 50, aperture: 4, focus: 6.4, exposure: 0 };
+  let t0 = reduceMotion ? -1000 : 0;
+  let clickTime = -10;
+  let snowHeavy = false, snowMix = 0.56;
+  let rotX = 0.12, rotY = -0.16, tRotX = 0.12, tRotY = -0.16;
+  let zoom = 0, tZoom = 0;
+  let inertiaY = 0, idleT = 99;
+
+  const pointers = new Map();
+  let dragging = false, moved = false, prevX = 0, prevY = 0, downX = 0, downY = 0;
+  let pinchDist = 0, lastPinch = -1e9;
+
+  const wishes = ['平安喜乐', '温暖常伴', '所愿皆成', '星光入梦', '岁岁欢愉', '冬日可亲', '灯长明', '静夜安好', 'Merry & Bright'];
+  let wishIndex = 0;
+  function spawnWish(x, y) {
+    const element = document.createElement('div');
+    element.className = 'wish';
+    element.textContent = wishes[wishIndex++ % wishes.length];
+    element.style.left = clamp(x, 60, width - 60) + 'px';
+    element.style.top = clamp(y, 80, height - 80) + 'px';
+    document.body.appendChild(element);
+    setTimeout(() => element.remove(), 1900);
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      dragging = false;
+      moved = true;
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      lastPinch = performance.now();
+    } else {
+      dragging = true;
+      moved = false;
+      downX = prevX = event.clientX;
+      downY = prevY = event.clientY;
+      canvas.setPointerCapture(event.pointerId);
+    }
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    const pointer = pointers.get(event.pointerId);
+    if (!pointer) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    if (pointers.size === 2) {
+      enterFreeView();
+      const [a, b] = [...pointers.values()];
+      const distance = Math.hypot(a.x - b.x, a.y - b.y);
+      tZoom = clamp(tZoom - (distance - pinchDist) * 0.012, -2.2, 3.4);
+      pinchDist = distance;
+      return;
+    }
+    if (!dragging) return;
+    enterFreeView();
+    const dx = event.clientX - prevX, dy = event.clientY - prevY;
+    prevX = event.clientX;
+    prevY = event.clientY;
+    if (Math.hypot(event.clientX - downX, event.clientY - downY) > 6) moved = true;
+    tRotY += dx * 0.0055;
+    inertiaY = dx * 0.0055;
+    tRotX = clamp(tRotX + dy * 0.0045, -0.42, 0.72);
+  });
+
+  function endPointer(event) {
+    pointers.delete(event.pointerId);
+    if (pointers.size === 1) {
+      const [remaining] = [...pointers.values()];
+      dragging = true;
+      moved = true;
+      prevX = remaining.x;
+      prevY = remaining.y;
+    } else if (pointers.size === 0) {
+      const wasDrag = dragging;
+      dragging = false;
+      if (wasDrag && !moved && performance.now() - lastPinch > 350) {
+        clickTime = simTime;
+        spawnWish(event.clientX, event.clientY);
+      }
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', event => {
+    enterFreeView();
+    event.preventDefault();
+    tZoom = clamp(tZoom + event.deltaY * 0.0024, -2.2, 3.4);
+  }, { passive: false });
+
+  const title = document.getElementById('title');
+  const bPause = document.getElementById('bPause');
+  const bPauseText = document.getElementById('bPauseText');
+  const tip = document.getElementById('tip');
+  const btnSnow = document.getElementById('bSnow');
+  const shotList = document.getElementById('shotList');
+  const shotButtons = SHOTS.map((shot, index) => {
+    const button = document.createElement('button');
+    button.textContent = String(index + 1).padStart(2, '0');
+    button.title = shot.name;
+    button.setAttribute('aria-label', '单看' + shot.name);
+    button.addEventListener('click', () => selectShot(index));
+    shotList.appendChild(button);
+    return button;
+  });
+
+  function updateFilmUI() {
+    const playing = viewMode === 'film' && !freeze;
+    document.body.classList.toggle('film-playing', playing);
+    document.getElementById('bFilmPlayText').textContent = viewMode !== 'film' ? '播放短片' : freeze ? '继续' : '暂停';
+    document.getElementById('bFilmPlay').setAttribute('aria-pressed', String(playing));
+    document.getElementById('viewModeLabel').textContent = viewMode === 'film' ? '自动分镜' : viewMode === 'solo' ? '单镜停留' : '自由观看';
+    document.getElementById('shotCounter').textContent = String(soloIndex + 1).padStart(2, '0') + ' / ' + String(SHOTS.length).padStart(2, '0');
+    document.getElementById('shotName').textContent = SHOTS[soloIndex].name;
+    shotButtons.forEach((button, index) => {
+      button.classList.toggle('active', index === soloIndex);
+      button.setAttribute('aria-pressed', String(index === soloIndex));
+    });
+  }
+
+  function selectShot(index) {
+    shotIndex = soloIndex = index;
+    shotTime = 0;
+    viewMode = 'solo';
+    cutPulse = 0.65;
+    if (!reduceMotion) freeze = false;
+    setPauseUI();
+  }
+
+  function stepShot(direction) {
+    const next = (soloIndex + direction + SHOTS.length) % SHOTS.length;
+    if (viewMode === 'film') {
+      shotIndex = soloIndex = next;
+      shotTime = 0;
+      cutPulse = 0.65;
+      updateFilmUI();
+    } else {
+      selectShot(next);
+    }
+  }
+
+  function startFilm() {
+    shotIndex = soloIndex;
+    shotTime = 0;
+    viewMode = 'film';
+    freeze = false;
+    setPanelOpen(false);
+    setPauseUI();
+  }
+
+  function enterFreeView() {
+    if (viewMode === 'free') return;
+    viewMode = 'free';
+    tRotX = rotX;
+    tRotY = rotY;
+    const baseDistance = aspect < 0.95 ? Math.max(5.9, 4.0 / aspect) : 6.35;
+    const compositionScale = frameInset > 20 ? 1.24 : 1;
+    zoom = tZoom = clamp(lastView.dist - baseDistance * compositionScale, -2.2, 3.4);
+    camera.focal = lastView.focal;
+    camera.aperture = lastView.aperture;
+    camera.focus = lastView.focus;
+    camera.exposure = lastView.exposure;
+    syncCameraInputs();
+    updateFilmUI();
+  }
+
+  document.getElementById('bPrevShot').addEventListener('click', () => stepShot(-1));
+  document.getElementById('bNextShot').addEventListener('click', () => stepShot(1));
+  document.getElementById('bFilmPlay').addEventListener('click', () => {
+    if (viewMode === 'film') {
+      freeze = !freeze;
+      setPauseUI();
+    } else {
+      startFilm();
+    }
+  });
+
+  function setPauseUI() {
+    bPause.classList.toggle('playing', !freeze);
+    bPause.setAttribute('aria-pressed', String(freeze));
+    bPauseText.textContent = freeze ? '播放' : '暂停';
+    updateFilmUI();
+  }
+  setPauseUI();
+
+  document.getElementById('bReplay').addEventListener('click', () => {
+    if (freeze) {
+      freeze = false;
+      setPauseUI();
+    }
+    t0 = simTime;
+    clickTime = -10;
+    shotIndex = soloIndex = 0;
+    shotTime = 0;
+    viewMode = 'film';
+    setPanelOpen(false);
+    setPauseUI();
+    title.style.display = 'none';
+    void title.offsetWidth;
+    requestAnimationFrame(() => { title.style.display = ''; });
+  });
+  btnSnow.addEventListener('click', () => {
+    snowHeavy = !snowHeavy;
+    btnSnow.setAttribute('aria-pressed', String(snowHeavy));
+  });
+  bPause.addEventListener('click', () => {
+    freeze = !freeze;
+    setPauseUI();
+  });
+
+  const cameraPanel = document.getElementById('cameraPanel');
+  const bCamera = document.getElementById('bCamera');
+  function setPanelOpen(open) {
+    document.body.classList.toggle('advanced-open', open);
+    cameraPanel.classList.toggle('closed', !open);
+    cameraPanel.setAttribute('aria-hidden', String(!open));
+    cameraPanel.inert = !open;
+    bCamera.setAttribute('aria-pressed', String(open));
+  }
+  setPanelOpen(false);
+  bCamera.addEventListener('click', () => {
+    const open = cameraPanel.classList.contains('closed');
+    if (open) enterFreeView();
+    setPanelOpen(open);
+  });
+  document.getElementById('bCollapse').addEventListener('click', () => setPanelOpen(false));
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') setPanelOpen(false);
+  });
+
+  function updateCameraReadouts() {
+    document.getElementById('vFocal').textContent = camera.focal.toFixed(0) + ' mm';
+    document.getElementById('vAperture').textContent = 'f/' + camera.aperture.toFixed(1);
+    document.getElementById('vFocus').textContent = camera.focus.toFixed(1) + ' m';
+    document.getElementById('vExposure').textContent = (camera.exposure >= 0 ? '+' : '') + camera.exposure.toFixed(2) + ' EV';
+    document.getElementById('shotInfo').textContent = camera.focal.toFixed(0) + ' MM · f/' + camera.aperture.toFixed(1) + ' · ' + camera.focus.toFixed(1) + ' M';
+  }
+  [['camFocal', 'focal'], ['camAperture', 'aperture'], ['camFocus', 'focus'], ['camExposure', 'exposure']]
+    .forEach(([id, key]) => {
+      document.getElementById(id).addEventListener('input', event => {
+        camera[key] = Number(event.target.value);
+        updateCameraReadouts();
+      });
+    });
+  function syncCameraInputs() {
+    document.getElementById('camFocal').value = camera.focal;
+    document.getElementById('camAperture').value = camera.aperture;
+    document.getElementById('camFocus').value = camera.focus;
+    document.getElementById('camExposure').value = camera.exposure;
+    updateCameraReadouts();
+  }
+  updateCameraReadouts();
+
+  document.getElementById('bDollyIn').addEventListener('click', () => {
+    tZoom = clamp(tZoom - 0.65, -2.2, 3.4);
+    idleT = 0;
+  });
+  document.getElementById('bDollyOut').addEventListener('click', () => {
+    tZoom = clamp(tZoom + 0.65, -2.2, 3.4);
+    idleT = 0;
+  });
+  document.querySelectorAll('[data-effect]').forEach(button => {
+    button.addEventListener('click', () => {
+      const key = button.dataset.effect;
+      effects[key] = !effects[key];
+      button.setAttribute('aria-checked', String(effects[key]));
+      if (key === 'scope') updateFrame();
+    });
+  });
+
+  let tipHidden = false;
+  function hideTip() {
+    if (!tipHidden) {
+      tipHidden = true;
+      tip.classList.add('hide');
+    }
+  }
+  setTimeout(hideTip, 11000);
+  canvas.addEventListener('pointerdown', () => setTimeout(hideTip, 3500));
+  document.addEventListener('visibilitychange', () => { lastFrame = performance.now(); });
+
+  /* ================= 渲染主循环 ================= */
+  const FS = Float32Array.BYTES_PER_ELEMENT;
+
+  function setCameraUniforms(camDist, effectiveFocal, drift, lens) {
+    gl.uniform1f(ptU.uRotX, rotX);
+    gl.uniform1f(ptU.uRotY, rotY);
+    gl.uniform1f(ptU.uCamDist, camDist);
+    gl.uniform1f(ptU.uAspect, aspect);
+    gl.uniform1f(ptU.uFocalLength, effectiveFocal);
+    gl.uniform3f(ptU.uDrift, drift[0], drift[1], drift[2]);
+    gl.uniform1f(ptU.uAperture, lens.aperture);
+    gl.uniform1f(ptU.uFocusDistance, lens.focus);
+    gl.uniform1f(ptU.uDofEnabled, effects.dof ? 1 : 0);
+  }
+
+  function bindParticles() {
+    gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer);
+    for (let i = 0; i < 5; i++) gl.enableVertexAttribArray(ptA[i]);
+    gl.vertexAttribPointer(ptA[0], 3, gl.FLOAT, false, 17 * FS, 0);
+    gl.vertexAttribPointer(ptA[1], 3, gl.FLOAT, false, 17 * FS, 3 * FS);
+    gl.vertexAttribPointer(ptA[2], 3, gl.FLOAT, false, 17 * FS, 6 * FS);
+    gl.vertexAttribPointer(ptA[3], 4, gl.FLOAT, false, 17 * FS, 9 * FS);
+    gl.vertexAttribPointer(ptA[4], 4, gl.FLOAT, false, 17 * FS, 13 * FS);
+  }
+
+  function evaluateShot(shot, t) {
+    const eased = shot.ease === 'linear' ? t : t * t * (3 - 2 * t);
+    const value = key => shot.from[key] + (shot.to[key] - shot.from[key]) * eased;
+    return {
+      dist: value('dist'), focal: value('focal'), rotX: value('rotX'), rotY: value('rotY'),
+      shiftY: value('shiftY'), aperture: value('aperture'), exposure: value('exposure')
+    };
+  }
+
+  function formatTime(seconds) {
+    const whole = Math.max(0, Math.floor(seconds));
+    return String(Math.floor(whole / 60)).padStart(2, '0') + ':' + String(whole % 60).padStart(2, '0');
+  }
+
+  if (RECORD_MODE) {
+    window.__recordDuration = FILM_DURATION;
+    window.__recordSeek = seconds => {
+      const time = clamp(Number(seconds) || 0, 0, FILM_DURATION);
+      viewMode = 'film';
+      freeze = true;
+      simTime = time;
+      t0 = 0;
+      let local = time;
+      let index = 0;
+      while (index < SHOTS.length - 1 && local >= SHOTS[index].duration) {
+        local -= SHOTS[index].duration;
+        index++;
+      }
+      shotIndex = soloIndex = index;
+      shotTime = clamp(local, 0, SHOTS[index].duration);
+      cutPulse = 0;
+      updateFilmUI();
+    };
+  }
+
+  requestAnimationFrame(function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (now - lastFrame) * 0.001);
+    lastFrame = now;
+    if (!freeze) simTime += dt;
+
+    const elapsed = simTime - t0;
+    const gather = clamp((elapsed - 0.10) / CONFIG.gatherDuration, 0, 1);
+    const lightWave = elapsed < CONFIG.lightDelay
+      ? -0.12
+      : Math.min(1.18, -0.12 + (elapsed - CONFIG.lightDelay) / CONFIG.lightDuration * 1.3);
+    const glow = clamp((lightWave + 0.12) / 1.3, 0, 1);
+    const breath = 0.5 + 0.5 * Math.sin(simTime * CONFIG.breathSpeed);
+
+    if (viewMode === 'free') {
+      if (!dragging && !freeze) {
+        idleT += dt;
+        tRotY += inertiaY;
+        inertiaY *= Math.exp(-dt * 3.4);
+        if (!reduceMotion && effects.orbit && idleT > 5) tRotY += dt * CONFIG.autoRotateSpeed;
+      } else if (dragging) {
+        idleT = 0;
+      }
+      rotX += (tRotX - rotX) * Math.min(1, dt * 7);
+      rotY += (tRotY - rotY) * Math.min(1, dt * 7);
+      zoom += (tZoom - zoom) * Math.min(1, dt * 7);
+    }
+    if (!freeze) snowMix += ((snowHeavy ? 1.0 : 0.56) - snowMix) * Math.min(1, dt * 2.2);
+
+    if (viewMode === 'film' && !freeze) {
+      shotTime += dt;
+      while (shotTime >= SHOTS[shotIndex].duration) {
+        shotTime -= SHOTS[shotIndex].duration;
+        shotIndex = soloIndex = (shotIndex + 1) % SHOTS.length;
+        updateFilmUI();
+      }
+    }
+
+    const baseDistance = aspect < 0.95 ? Math.max(5.9, 4.0 / aspect) : 6.35;
+    const mobilePanelOpen = aspect < 0.75 && !cameraPanel.classList.contains('closed');
+    const scopeScale = frameInset > 20 ? 1.24 : 1;
+    let camDist, effectiveFocal, guidedY = 0;
+    let renderAperture = camera.aperture, renderFocus = camera.focus, renderExposure = camera.exposure;
+
+    if (viewMode !== 'free') {
+      const shot = SHOTS[soloIndex];
+      const progress = viewMode === 'solo' ? 0.46 : clamp(shotTime / shot.duration, 0, 1);
+      const state = evaluateShot(shot, progress);
+      const portraitScale = VERTICAL_RECORD ? 1 : aspect < 0.95 ? Math.max(1, (4.0 / aspect) / 6.35) : 1;
+      camDist = state.dist * portraitScale * (frameInset > 20 ? 1.12 : 1);
+      effectiveFocal = state.focal;
+      rotX = state.rotX;
+      rotY = state.rotY;
+      guidedY = state.shiftY;
+      renderAperture = state.aperture;
+      renderFocus = camDist;
+      renderExposure = state.exposure;
+    } else {
+      camDist = Math.max(3.0, baseDistance * scopeScale * (mobilePanelOpen ? 1.12 : 1) + zoom);
+      effectiveFocal = camera.focal;
+    }
+
+    effectiveFocal *= effects.breathing ? 1 + Math.sin(simTime * 0.65) * 0.012 : 1;
+    const driftX = effects.drift ? (Math.sin(simTime * 0.31) + Math.sin(simTime * 0.17 + 1.4) * 0.5) * 0.035 : 0;
+    const driftY = guidedY + (effects.drift ? Math.sin(simTime * 0.23 + 0.8) * 0.026 : 0) + (mobilePanelOpen ? 0.46 : 0);
+    const driftRoll = effects.drift ? Math.sin(simTime * 0.19) * 0.0025 : 0;
+    Object.assign(lastView, { dist: camDist, focal: effectiveFocal, aperture: renderAperture, focus: renderFocus, exposure: renderExposure });
+
+    cutPulse = Math.max(0, cutPulse - dt * 2.8);
+    let veil = cutPulse * cutPulse;
+    if (viewMode === 'film') {
+      const shot = SHOTS[shotIndex];
+      if (shot.fadeIn) veil = Math.max(veil, 1 - clamp(shotTime / shot.fadeIn, 0, 1));
+      const remaining = shot.duration - shotTime;
+      if (shot.fadeOut && remaining < shot.fadeOut) veil = Math.max(veil, 1 - clamp(remaining / shot.fadeOut, 0, 1));
+    }
+    document.getElementById('filmVeil').style.opacity = veil.toFixed(3);
+    const shotProgress = viewMode === 'film' ? clamp(shotTime / SHOTS[shotIndex].duration, 0, 1) : viewMode === 'solo' ? 0.46 : 0;
+    document.getElementById('shotProgress').style.transform = 'scaleX(' + shotProgress.toFixed(4) + ')';
+    document.getElementById('shotTimecode').textContent = viewMode === 'film' ? formatTime(shotTime) : viewMode === 'solo' ? 'HOLD' : 'FREE';
+
+    // Pass 1：远景夜空，先绘制到离屏电影画布。
+    gl.bindFramebuffer(gl.FRAMEBUFFER, sceneFBO);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.useProgram(bgProgram);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bgBuffer);
+    gl.enableVertexAttribArray(bgLoc.aPos);
+    gl.vertexAttribPointer(bgLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(bgLoc.uTime, simTime);
+    gl.uniform1f(bgLoc.uAspect, aspect);
+    gl.uniform1f(bgLoc.uGlow, glow);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Pass 2：空气、地面、枝流、光带、散景和星芒全部以发光粒子绘制。
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.useProgram(ptProgram);
+    bindParticles();
+    gl.uniform1f(ptU.uTime, simTime);
+    gl.uniform1f(ptU.uGather, gather);
+    gl.uniform1f(ptU.uLightWave, lightWave);
+    gl.uniform1f(ptU.uClickTime, clickTime);
+    gl.uniform1f(ptU.uGlow, glow);
+    gl.uniform1f(ptU.uPixelRatio, dpr);
+    gl.uniform1f(ptU.uSnowMix, snowMix);
+    gl.uniform1f(ptU.uBreath, breath);
+    gl.uniform1f(ptU.uBreathAmount, CONFIG.breathAmount);
+    gl.uniform1f(ptU.uDiffusionSpeed, CONFIG.diffusionSpeed);
+    gl.uniform1f(ptU.uFlowSpeed, CONFIG.flowSpeed);
+    gl.uniform1f(ptU.uExposure, CONFIG.exposure);
+    gl.uniform1f(ptU.uAdditive, 1);
+    setCameraUniforms(camDist, effectiveFocal, [driftX, driftY, driftRoll], { aperture: renderAperture, focus: renderFocus });
+    gl.drawArrays(gl.POINTS, 0, lightCount);
+
+    // Pass 3：雪片使用普通透明混合，近景柔化，避免整幅画面过曝。
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform1f(ptU.uAdditive, 0);
+    gl.drawArrays(gl.POINTS, lightCount, snowCount);
+
+    // Pass 4：镜头后期输出。光晕采样只在开启时执行。
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.BLEND);
+    gl.useProgram(postProgram);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, sceneTexture);
+    gl.uniform1i(postLoc.uScene, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, bgBuffer);
+    gl.enableVertexAttribArray(postLoc.aPos);
+    gl.vertexAttribPointer(postLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform2f(postLoc.uResolution, canvas.width, canvas.height);
+    gl.uniform1f(postLoc.uTime, simTime);
+    gl.uniform1f(postLoc.uPostExposure, renderExposure);
+    gl.uniform1f(postLoc.uGrain, effects.grain ? 1 : 0);
+    gl.uniform1f(postLoc.uVignette, effects.vignette ? 1 : 0);
+    gl.uniform1f(postLoc.uChromatic, effects.chromatic ? 1 : 0);
+    gl.uniform1f(postLoc.uBloom, effects.bloom ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  });
+})();
+</script>
+</body>
+</html>
